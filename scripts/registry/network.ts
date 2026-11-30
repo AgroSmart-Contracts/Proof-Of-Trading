@@ -89,7 +89,7 @@ export type Deployment = {
   adminSigners?: string[];
   adminThreshold?: number;
   homeDomain?: string;
-  deployerLocked?: boolean;
+  adminMasterKeyDisabled?: boolean;
   txs: TxLog[];
 };
 

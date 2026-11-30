@@ -1,9 +1,10 @@
 // Registry governance. Every command is a dry run unless --submit is given.
 //
-//   admin-multisig   admin account: add the signers (weight 1), thresholds = 2, master weight 0
+//   admin-multisig   admin account (which also deployed the contract), in one transaction:
+//                    send XLM above a 5 XLM float to the recorder, set home_domain (default
+//                    trumarket.tech), add the 3 signers (weight 1), thresholds = 2, master weight 0.
+//                    After this the admin's own secret can never sign again.
 //                    REGISTRY_ADMIN_SIGNERS=G...,G...,G...  in .env.registry.<network>
-//   lock-deployer    deployer account: sweep leftover XLM to the recorder, set home_domain
-//                    (default trumarket.tech), then master weight 0
 //   rotate-recorder  set_recorder(new) on the contract, authorized by 2 admin signers
 //                    REGISTRY_SIGNER_FILES=/path/a.env,/path/b.env  (files holding SECRET_KEY=S...)
 //                    --to G...  the new recorder; omit to generate one and save it as the recorder
@@ -135,51 +136,36 @@ switch (cmd) {
     const st = await accountState(admin.publicKey());
     const master = st.signers.find((s) => s.key === admin.publicKey());
     if (master?.weight === 0) {
-      console.log(`admin ${admin.publicKey()} is already a multisig (master weight 0); signers:`);
+      console.log(`admin ${admin.publicKey()} is already a multisig (master weight 0, home_domain=${st.home_domain ?? "none"}); signers:`);
       st.signers.filter((s) => s.weight > 0).forEach((s) => console.log(`  ${s.key} weight ${s.weight}`));
       break;
     }
-    console.log(`admin ${admin.publicKey()}\n  add signers (weight 1): ${signers.join(", ")}\n  thresholds low/med/high = ${THRESHOLD} (2-of-3)\n  master weight -> 0`);
+    // Keep the minimum balance after adding the signers (1 XLM + 0.5 per subentry) plus a 2.5 XLM
+    // float for future signer changes; send the rest to the recorder, which pays per-deal fees.
+    const native = st.balances.find((b) => b.asset_type === "native")!;
+    const stroops = BigInt(Math.round(Number(native.balance) * 1e7));
+    const keep = BigInt((2 + st.subentry_count + signers.length) * 5_000_000) + 25_000_000n;
+    const sweep = stroops - keep;
+    const fmt = (v: bigint) => `${v / 10_000_000n}.${(v % 10_000_000n).toString().padStart(7, "0")}`;
+    console.log(`admin ${admin.publicKey()}`);
+    if (sweep > 0n) console.log(`  send ${fmt(sweep)} XLM to the recorder ${d.recorder} (keeps ${fmt(keep)})`);
+    console.log(`  home_domain -> ${HOME_DOMAIN}`);
+    console.log(`  add signers (weight 1): ${signers.join(", ")}`);
+    console.log(`  thresholds low/med/high = ${THRESHOLD} (2-of-3)\n  master weight -> 0 (the admin's own secret can never sign again)`);
     if (!submit) {
       console.log("dry run; pass --submit to apply");
       break;
     }
     guardWrite("admin multisig");
+    const pay = sweep > 0n ? [Operation.payment({ destination: d.recorder!, asset: Asset.native(), amount: fmt(sweep) })] : [];
     const tx = await submitClassic(admin, [
+      ...pay,
+      Operation.setOptions({ homeDomain: HOME_DOMAIN }),
       ...signers.map((k) => Operation.setOptions({ signer: { ed25519PublicKey: k, weight: 1 } })),
       Operation.setOptions({ lowThreshold: THRESHOLD, medThreshold: THRESHOLD, highThreshold: THRESHOLD, masterWeight: 0 }),
     ]);
-    Object.assign(d, { adminSigners: signers, adminThreshold: THRESHOLD });
-    logTx(d, "admin -> 2-of-3 multisig, master weight 0", tx.hash);
-    break;
-  }
-  case "lock-deployer": {
-    const dep = secret("REGISTRY_DEPLOYER_SECRET");
-    const st = await accountState(dep.publicKey());
-    if (st.signers.every((s) => s.weight === 0)) {
-      console.log(`deployer ${dep.publicKey()} is already locked (home_domain=${st.home_domain ?? "none"})`);
-      break;
-    }
-    // A locked account can never move its XLM again, so sweep everything above its minimum
-    // balance (1 XLM + 0.5 per subentry) to the recorder first, in the same transaction.
-    const native = st.balances.find((b) => b.asset_type === "native")!;
-    const stroops = BigInt(Math.round(Number(native.balance) * 1e7));
-    const keep = BigInt((2 + st.subentry_count) * 5_000_000) + 100_000n; // minimum + 0.01 XLM for this fee
-    const sweep = stroops - keep;
-    const to = d.recorder!;
-    const fmt = (v: bigint) => `${v / 10_000_000n}.${(v % 10_000_000n).toString().padStart(7, "0")}`;
-    console.log(`deployer ${dep.publicKey()}`);
-    if (sweep > 0n) console.log(`  send ${fmt(sweep)} XLM leftover to the recorder ${to}`);
-    console.log(`  home_domain -> ${HOME_DOMAIN}\n  master weight -> 0 (no signer left: the account can never sign again)`);
-    if (!submit) {
-      console.log("dry run; pass --submit to apply");
-      break;
-    }
-    guardWrite("lock deployer");
-    const ops = sweep > 0n ? [Operation.payment({ destination: to, asset: Asset.native(), amount: fmt(sweep) })] : [];
-    const tx = await submitClassic(dep, [...ops, Operation.setOptions({ homeDomain: HOME_DOMAIN, masterWeight: 0 })]);
-    Object.assign(d, { homeDomain: HOME_DOMAIN, deployerLocked: true });
-    logTx(d, `deployer home_domain=${HOME_DOMAIN}, locked`, tx.hash);
+    Object.assign(d, { adminSigners: signers, adminThreshold: THRESHOLD, homeDomain: HOME_DOMAIN, adminMasterKeyDisabled: true });
+    logTx(d, `admin -> 2-of-3 multisig, home_domain=${HOME_DOMAIN}, master key disabled`, tx.hash);
     break;
   }
   case "rotate-recorder":
@@ -226,6 +212,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.error("usage: governance.ts <admin-multisig|lock-deployer|rotate-recorder|check-1-of-3> --network testnet|mainnet [--submit]");
+    console.error("usage: governance.ts <admin-multisig|rotate-recorder|check-1-of-3> --network testnet|mainnet [--submit]");
     process.exit(2);
 }

@@ -1,4 +1,5 @@
-// Builds the registry wasm and deploys one instance with (admin, recorder).
+// Builds the registry wasm and deploys one instance with (admin, recorder). The admin account
+// pays for the deploy, so run this before governance.ts admin-multisig.
 // Idempotent: if deployments/registry.<network>.json already has a live contract, it stops.
 //
 // Usage: tsx scripts/registry/deploy.ts --network testnet|mainnet [--mainnet-approved] [--new]
@@ -14,15 +15,16 @@ if (d.contractId && (await contractExists(d.contractId)) && !flag("new")) {
   process.exit(0);
 }
 
-const deployer = secret("REGISTRY_DEPLOYER_SECRET");
-const admin = secret("REGISTRY_ADMIN_SECRET").publicKey();
+// The admin deploys, while its own key can still sign; governance.ts admin-multisig then disables it.
+const deployer = secret("REGISTRY_ADMIN_SECRET");
+const admin = deployer.publicKey();
 const recorder = secret("REGISTRY_RECORDER_SECRET").publicKey();
-if (new Set([deployer.publicKey(), admin, recorder]).size !== 3) {
-  console.error("✗ deployer, admin and recorder must be three different accounts");
+if (admin === recorder) {
+  console.error("✗ admin and recorder must be different accounts");
   process.exit(1);
 }
 
-console.log(`network  ${NETWORK}\ndeployer ${deployer.publicKey()}\nadmin    ${admin}\nrecorder ${recorder}`);
+console.log(`network  ${NETWORK}\nadmin    ${admin} (deploys)\nrecorder ${recorder}`);
 guardWrite("deploy registry");
 
 execFileSync("stellar", ["contract", "build", "--package", "registry"], { cwd: `${ROOT}/contracts`, stdio: "inherit" });
@@ -32,7 +34,7 @@ const { contractId, wasmHash, tx } = await deployContract(deployer, wasm, [
   new Address(admin).toScVal(),
   new Address(recorder).toScVal(),
 ]);
-Object.assign(d, { contractId, wasmHash, deployer: deployer.publicKey(), admin, recorder });
+Object.assign(d, { contractId, wasmHash, admin, recorder });
 saveDeployment(d);
 logTx(d, "deploy registry", tx.hash);
 

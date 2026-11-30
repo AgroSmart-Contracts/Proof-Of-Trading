@@ -3,60 +3,54 @@
   "txs": [
     {
       "label": "deploy registry",
-      "hash": "1912e8c89825c9db94c62e01d4bb2e0beb473322691f3eee93968cc60d702409",
-      "at": "2026-11-30T12:26:11.420Z"
+      "hash": "7ee88d7ee2b3f62e8487436a139280a637f57eef32b3707b2f052fb23a3f50ca",
+      "at": "2026-11-30T12:53:26.817Z"
     },
     {
-      "label": "smoke record SMOKE-1796041575624",
-      "hash": "4a0922ffc753f9d3f54fd863a52a270ede105ce98b8406c53865eb8221e34584",
-      "at": "2026-11-30T12:26:20.884Z"
+      "label": "admin -> 2-of-3 multisig, home_domain=trumarket.tech, master key disabled",
+      "hash": "890b5cb7fc499106db9ee3d38ecf209356b3d68de7771259f26b3b29f3039dce",
+      "at": "2026-11-30T12:53:31.692Z"
     },
     {
-      "label": "smoke set_score SMOKE-1796041575624",
-      "hash": "8bf6ab8309b9ed5dd4b80a8f985118e1434df1bea0828763ec86cf09d6836828",
-      "at": "2026-11-30T12:26:26.091Z"
+      "label": "smoke record SMOKE-1796043215622",
+      "hash": "5b08c4154d8a08ef4cf1750935320401cdb9c0c61013f06dda2472d31a1a26d8",
+      "at": "2026-11-30T12:53:42.017Z"
     },
     {
-      "label": "smoke set_outcome SMOKE-1796041575624",
-      "hash": "5213d97b018e5153d4b9f9597ccc3cbe77723aa337e73a0dd85ee97ef708b178",
-      "at": "2026-11-30T12:26:31.421Z"
+      "label": "smoke set_score SMOKE-1796043215622",
+      "hash": "a24b4b7a0aba707897da14bc90841116309c945e27e3d8ec6441cb35822c0434",
+      "at": "2026-11-30T12:53:46.045Z"
     },
     {
-      "label": "admin -> 2-of-3 multisig, master weight 0",
-      "hash": "89f8a6e954df75d5e30207e3fc054b8d56673cfaf6bfb9557cf31f9021a380f5",
-      "at": "2026-11-30T12:26:46.864Z"
+      "label": "smoke set_outcome SMOKE-1796043215622",
+      "hash": "54141ef32ce28e53090db3878480f7f475ad98f9725806732cd3985fc093d131",
+      "at": "2026-11-30T12:53:51.229Z"
     },
     {
-      "label": "rotate recorder -> GDN4FTNZIU3VEMX5LTJESULJAD77OR5RMT2DH76IK4VBQFXVCFDZYYU4",
-      "hash": "5d70385665760bf502b8fe7852fbc4f096be36ba647e1f760462ecc3b5173199",
-      "at": "2026-11-30T12:27:06.840Z"
+      "label": "rotate recorder -> GAAHWQRHC6SQEJJOL437H5XWICM7ZOROKSTULWYN3KGWNQYXQ6PGGXHJ",
+      "hash": "509f18af2ef6af906dbffc2f97a121b4ba26fe152d802c08f853da6b109068cb",
+      "at": "2026-11-30T12:54:01.145Z"
     },
     {
-      "label": "smoke record SMOKE-1796041627911",
-      "hash": "4713a5eb7282697a95b94d2450dbe80a99ba67b709f8c824f1dc9e60e2b76e80",
-      "at": "2026-11-30T12:27:11.025Z"
+      "label": "smoke record SMOKE-1796043242252",
+      "hash": "c678d024f002fb8aeacc539ce086c50c48fff7ec8fc49cdd230315523876c422",
+      "at": "2026-11-30T12:54:06.399Z"
     },
     {
-      "label": "smoke set_score SMOKE-1796041627911",
-      "hash": "2568ed943c63f8d9321145050b06aee0a5728309e3d2c286863fc568c03eb1f1",
-      "at": "2026-11-30T12:27:16.157Z"
+      "label": "smoke set_score SMOKE-1796043242252",
+      "hash": "2746156a60d243ce336382b26ad0f217b9ddf9c2e762af38541a0b98962f7e64",
+      "at": "2026-11-30T12:54:11.471Z"
     },
     {
-      "label": "smoke set_outcome SMOKE-1796041627911",
-      "hash": "9171e03d525a25d46b1b6cfc8c382750870169636283064427098c86e97acff9",
-      "at": "2026-11-30T12:27:21.291Z"
-    },
-    {
-      "label": "deployer home_domain=trumarket.tech, locked",
-      "hash": "cf3ddebd83370e1862282fb73fffcca6811146402d0c29c08c77295460988955",
-      "at": "2026-11-30T12:27:31.250Z"
+      "label": "smoke set_outcome SMOKE-1796043242252",
+      "hash": "de2d31b7a2eae8bb1d799ff010f4adf499dac94fb629afb983c5c9e19dd27477",
+      "at": "2026-11-30T12:54:16.908Z"
     }
   ],
-  "contractId": "CA3KVAHBZ3NJX7TCZO4TYU5ZXYITAJ7GBMUQSSUPFLTTJSTZ4NIO2ZQQ",
+  "contractId": "CAIULEASN2YMTWXPRHZJRK3DUIK6QMNCXXD55XO6BFV77XFT7XJ4XR5Y",
   "wasmHash": "972c0f75f217e48e3148e456479d12b14623533844ad41c27561e183e3240a6f",
-  "deployer": "GABXIRZHIDQMGTMV6C35ON7R7JJI5O54FTQR3IPVLBWIEKNASHNYSN2R",
-  "admin": "GBUOH7OZJT7OYJUJPYX5X6YP2V4A6ZHCSBUBG5WXWLIIKE6HNLOJL3DD",
-  "recorder": "GDN4FTNZIU3VEMX5LTJESULJAD77OR5RMT2DH76IK4VBQFXVCFDZYYU4",
+  "admin": "GBTNQQ7O2MJUDOYTDP3CMGJKAQ6XSKFVFFUDXHOWRDZYEGJFOZWWDUSX",
+  "recorder": "GAAHWQRHC6SQEJJOL437H5XWICM7ZOROKSTULWYN3KGWNQYXQ6PGGXHJ",
   "adminSigners": [
     "GA4SKB4W5FB2C7TUVTRBLRGLHZELW6EHV26R2ZIH2OCCS7UTFR2PLPMB",
     "GA4DKJYEBEDBLIODCVWMUEVKJZ64RZA7S564PFHYA45HUF6JJ2V42UHG",
@@ -64,5 +58,5 @@
   ],
   "adminThreshold": 2,
   "homeDomain": "trumarket.tech",
-  "deployerLocked": true
+  "adminMasterKeyDisabled": true
 }
