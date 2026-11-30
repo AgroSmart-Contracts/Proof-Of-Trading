@@ -153,8 +153,11 @@ function App() {
       </header>
       <div className="banner">
         <div className="wrap">
-          <span><b>Per-shipment prototype on testnet.</b> One offering per shipment; the pilot uses one pool share, TRU3, with an attestation per receivable. SPV, KYB and insurance are simulated · v0.2 offerings settled in TUSDC, v0.3 offerings in {settlementLabel(store)}</span>
-          <span className="chip" style={{ marginLeft: "auto", background: interactive ? "var(--tm-primary)" : "#3b5a4e", color: "#fff" }}>
+          <span className="banner-text">
+            <b>Testnet prototype.</b> SPV, KYB and insurance are simulated. Settles in {settlementLabel(store)} (TUSDC for v0.2 deals).
+            <span className="banner-sub"> The pilot uses one pool share, TRU3.</span>
+          </span>
+          <span className="chip banner-pill" style={{ background: interactive ? "var(--tm-primary)" : "#3b5a4e", color: "#fff" }}>
             {interactive ? "Live: buttons sign testnet transactions" : "Read-only snapshot"}
           </span>
         </div>
