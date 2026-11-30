@@ -1,5 +1,7 @@
 # Governance
 
+> The **shipment registry** (`contracts/registry`, the contract app.trumarket.tech writes to) has its own pages: [registry-governance.md](registry-governance.md) and [registry-security.md](registry-security.md). This page covers the share-asset and pool design.
+
 Who controls what, how keys are secured, and when the strongest powers (freeze and clawback) may be used. Today every key is a single testnet key in a local `.env`; this document is the plan for pilots and mainnet, with the setup script ready to apply it.
 
 ## Roles and powers

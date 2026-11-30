@@ -29,9 +29,22 @@ Nothing was missing. If a later check fails to find an artifact (for example aft
 
 **How transactions were checked.** RPC keeps transactions for about 7 days, and these date from 24 and 25 Oct 2026, so RPC `getTransaction` no longer serves them. Each one was confirmed in Horizon's testnet history (`/transactions/<hash>`, `successful: true`) instead. For the 17 attestations, whose signed envelopes are stored, the envelope was also checked to hash to the recorded transaction ID ("envelope ✓"), and `npm run verify` recomputes each proof hash from its payload and matches it to the envelope's `MEMO_HASH`.
 
+## Shipment registry (mainnet)
+
+| Item | Value |
+|---|---|
+| **Contract** | [`CC7RCTCKSH3ERIUNRMGRXPW4USMMQLCQRTPQWQKEXBAZBJDIVCDKLH6H`](https://stellar.expert/explorer/public/contract/CC7RCTCKSH3ERIUNRMGRXPW4USMMQLCQRTPQWQKEXBAZBJDIVCDKLH6H) |
+| WASM hash | `972c0f75f217e48e3148e456479d12b14623533844ad41c27561e183e3240a6f` (same as testnet) |
+| Admin | [`GCU6G2…DUG7`](https://stellar.expert/explorer/public/account/GCU6G233QILRDUXDBL3UHKNHKR5PDI4FVIPJSKKLGZT6NLBK5SWADUG7) |
+| Recorder | [`GBU5NF…RVXD`](https://stellar.expert/explorer/public/account/GBU5NFMP7UTZIKXJDFISX7ZH32UDJ6XXCBZNMZTZIT3MYX6V5QA7RVXD) |
+| Deploy | [`7cf4e9b55fd5…`](https://stellar.expert/explorer/public/tx/7cf4e9b55fd5331d889ee3c50fb483aadd9f9a151b78034d6b6a8a56f6c4662b) (2026-11-30, 11.06 XLM) |
+| Full log | [`deployments/registry.mainnet.json`](../deployments/registry.mainnet.json) |
+
+**Status:** deployed, empty. Not yet done: the admin multisig (2-of-3, master key disabled, home_domain) and any write. The app's mainnet switch is off until testing on testnet is complete.
+
 ## Shipment registry (testnet, branch `mainnet-registry`)
 
-The registry contract (`contracts/registry`) records one 32-byte hash per shipment, its outcome and an optional exporter score. It's what app.trumarket.tech writes to; documents and deal data stay off chain. Not on mainnet yet: the mainnet deploy uses the same scripts (`scripts/registry/`) once the accounts are funded.
+The registry contract (`contracts/registry`) records one 32-byte hash per shipment, its outcome and an optional exporter score. It's what app.trumarket.tech writes to; documents and deal data stay off chain. Deployed to mainnet with the same scripts (`scripts/registry/`); see above. Governance: [registry-governance.md](registry-governance.md). Security: [registry-security.md](registry-security.md).
 
 | Item | Value |
 |---|---|
