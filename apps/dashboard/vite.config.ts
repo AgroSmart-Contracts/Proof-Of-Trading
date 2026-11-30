@@ -111,4 +111,17 @@ function demoApi(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), demoApi()] });
+// /registry-api -> the TruMarket API's public registry endpoints (no CORS needed).
+// Dev: a local API (TRUMARKET_API_URL, default http://localhost:4000). Production: vercel.json rewrite.
+export default defineConfig({
+  plugins: [react(), demoApi()],
+  server: {
+    proxy: {
+      "/registry-api": {
+        target: process.env.TRUMARKET_API_URL || "http://localhost:4000",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/registry-api/, "/stellar-registry"),
+      },
+    },
+  },
+});

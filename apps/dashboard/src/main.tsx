@@ -9,6 +9,7 @@ import { PERSONAS, X, isInteractive, postAction, settlementLabel, short, txLinks
 import { DealPage, Marketplace, Portfolio } from "./investor";
 import { Ops } from "./ops";
 import { ProofDetail, Proofs } from "./proofs";
+import { Registry } from "./registry";
 import { Showcase } from "./ui/Showcase";
 
 type Activity = { id: number; label: string; state: "busy" | "ok" | "err"; log: string };
@@ -113,8 +114,8 @@ function App() {
 
   const isInvestor = persona !== "ops";
   const nav: [string, string][] = isInvestor
-    ? [["#/invest", "Invest"], ["#/portfolio", "My portfolio"], ["#/proofs", "Shipment records"], ["#/compliance", "Compliance log"]]
-    : [["#/ops", "SPV operations"], ["#/proofs", "Shipment records"], ["#/compliance", "Compliance log"]];
+    ? [["#/invest", "Invest"], ["#/portfolio", "My portfolio"], ["#/proofs", "Shipment records"], ["#/registry", "Live registry"], ["#/compliance", "Compliance log"]]
+    : [["#/ops", "SPV operations"], ["#/proofs", "Shipment records"], ["#/registry", "Live registry"], ["#/compliance", "Compliance log"]];
   const deal = hash.match(/^#\/deal\/(SHP-\d{4})$/);
   const proof = hash.match(/^#\/shipment\/(SHP-\d{4})$/);
 
@@ -123,6 +124,7 @@ function App() {
   else if (proof) page = <ProofDetail ref_={proof[1]} />;
   else if (hash.startsWith("#/portfolio")) page = <Portfolio />;
   else if (hash.startsWith("#/proofs")) page = <Proofs />;
+  else if (hash.startsWith("#/registry")) page = <Registry />;
   else if (hash.startsWith("#/ops")) page = <Ops />;
   else if (hash.startsWith("#/compliance")) page = <Compliance />;
   else if (hash.startsWith("#/ui")) page = <Showcase />;
