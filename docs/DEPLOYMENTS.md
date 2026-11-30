@@ -1,5 +1,7 @@
 # Deployments and evidence (Stellar testnet)
 
+> Also: the **[shipment registry](#shipment-registry-testnet-branch-mainnet-registry)** that app.trumarket.tech writes to.
+>
 > Two records: **[v0.3 (Circle testnet USDC)](#v03-circle-testnet-usdc)**, one offering run end to end on the v0.3 contract, and the **[v0.2 per-shipment prototype (HackMeridian, TUSDC)](#v02-per-shipment-prototype-hackmeridian-tusdc)**, whose IDs and transactions don't change. Both use one offering and one share asset per shipment; the pilot uses one pool share, TRU3, with per-receivable attestations ([pool contract v1](pool-contract-v1.md)), which is not deployed yet.
 
 Every Proof of Trading artifact deployed on **Stellar testnet**, what each one proves, and an explorer link to check it yourself. Nothing here is on mainnet. Shipments are synthetic, TUSDC is test USDC, and the SPV, KYB and insurance assignment are simulated (see [Simulated vs real](../README.md#simulated-vs-real)).
@@ -26,6 +28,29 @@ Every Proof of Trading artifact deployed on **Stellar testnet**, what each one p
 Nothing was missing. If a later check fails to find an artifact (for example after a testnet reset), it is marked ❌ here and stays in the list.
 
 **How transactions were checked.** RPC keeps transactions for about 7 days, and these date from 24 and 25 Oct 2026, so RPC `getTransaction` no longer serves them. Each one was confirmed in Horizon's testnet history (`/transactions/<hash>`, `successful: true`) instead. For the 17 attestations, whose signed envelopes are stored, the envelope was also checked to hash to the recorded transaction ID ("envelope ✓"), and `npm run verify` recomputes each proof hash from its payload and matches it to the envelope's `MEMO_HASH`.
+
+## Shipment registry (testnet, branch `mainnet-registry`)
+
+The registry contract (`contracts/registry`) records one 32-byte hash per shipment, its outcome and an optional exporter score. It's what app.trumarket.tech writes to; documents and deal data stay off chain. Not on mainnet yet: the mainnet deploy uses the same scripts (`scripts/registry/`) once the accounts are funded.
+
+| Item | Value |
+|---|---|
+| **Contract (current)** | [`CAIULEASN2YMTWXPRHZJRK3DUIK6QMNCXXD55XO6BFV77XFT7XJ4XR5Y`](https://stellar.expert/explorer/testnet/contract/CAIULEASN2YMTWXPRHZJRK3DUIK6QMNCXXD55XO6BFV77XFT7XJ4XR5Y) |
+| WASM hash | `972c0f75f217e48e3148e456479d12b14623533844ad41c27561e183e3240a6f` |
+| Admin | [`GBTNQQ…DUSX`](https://stellar.expert/explorer/testnet/account/GBTNQQ7O2MJUDOYTDP3CMGJKAQ6XSKFVFFUDXHOWRDZYEGJFOZWWDUSX): 2-of-3 multisig, own key disabled, home_domain `trumarket.tech` |
+| Admin signers (weight 1 each) | [`GA4SKB…LPMB`](https://stellar.expert/explorer/testnet/account/GA4SKB4W5FB2C7TUVTRBLRGLHZELW6EHV26R2ZIH2OCCS7UTFR2PLPMB), [`GA4DKJ…2UHG`](https://stellar.expert/explorer/testnet/account/GA4DKJYEBEDBLIODCVWMUEVKJZ64RZA7S564PFHYA45HUF6JJ2V42UHG), [`GDE6VP…K6KN`](https://stellar.expert/explorer/testnet/account/GDE6VP5HNVK4WHX7PKQMHCMK3PSZPUJOJIDDAWKFHQEFD6PJAUNTK6KN) |
+| Recorder (app write key) | [`GAAHWQ…GXHJ`](https://stellar.expert/explorer/testnet/account/GAAHWQRHC6SQEJJOL437H5XWICM7ZOROKSTULWYN3KGWNQYXQ6PGGXHJ) (rotated in by 2 admin signatures) |
+| Full log | [`deployments/registry.testnet.json`](../deployments/registry.testnet.json) |
+
+| Step | Transaction |
+|---|---|
+| Deploy (constructor sets admin and recorder) | [`7ee88d7ee2b3…`](https://stellar.expert/explorer/testnet/tx/7ee88d7ee2b3f62e8487436a139280a637f57eef32b3707b2f052fb23a3f50ca) |
+| Admin becomes 2-of-3 multisig, master key 0, home_domain set | [`890b5cb7fc49…`](https://stellar.expert/explorer/testnet/tx/890b5cb7fc499106db9ee3d38ecf209356b3d68de7771259f26b3b29f3039dce) |
+| `set_recorder` signed by 2 of the 3 admin signers (1 signer is refused: `check-1-of-3`) | [`509f18af2ef6…`](https://stellar.expert/explorer/testnet/tx/509f18af2ef6af906dbffc2f97a121b4ba26fe152d802c08f853da6b109068cb) |
+| Smoke test by the new recorder: `record`, `set_score(87)`, `set_outcome(Repaid)` | [`c678d024f002…`](https://stellar.expert/explorer/testnet/tx/c678d024f002fb8aeacc539ce086c50c48fff7ec8fc49cdd230315523876c422), [`2746156a60d2…`](https://stellar.expert/explorer/testnet/tx/2746156a60d243ce336382b26ad0f217b9ddf9c2e762af38541a0b98962f7e64), [`de2d31b7a2ea…`](https://stellar.expert/explorer/testnet/tx/de2d31b7a2eae8bb1d799ff010f4adf499dac94fb629afb983c5c9e19dd27477) |
+| First app write: test-database deal `TM-66670da1ba0490753e565ca0` recorded by the trumarket API | [`db777f8afd95…`](https://stellar.expert/explorer/testnet/tx/db777f8afd951c69e2f485b6933912d02b149dc82c46330c348aaf7a4dcdfa6d) |
+
+Superseded: an earlier run with a separate deployer account, contract [`CA3KVAHB…2ZQQ`](https://stellar.expert/explorer/testnet/contract/CA3KVAHBZ3NJX7TCZO4TYU5ZXYITAJ7GBMUQSSUPFLTTJSTZ4NIO2ZQQ) ([log](../deployments/registry.testnet-3-accounts.json)). Same WASM; replaced by the two-account setup above. Don't point anything at it.
 
 ## Source code the deployments were made from
 
