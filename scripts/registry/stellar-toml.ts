@@ -1,5 +1,5 @@
 // SEP-1 stellar.toml for the shipment registry, served at
-// https://trumarket.tech/.well-known/stellar.toml (the admin account's home_domain).
+// https://app.trumarket.tech/.well-known/stellar.toml (the admin account's home_domain).
 // Wallets and explorers read it to show who operates the registry's accounts.
 // It lists accounts only: the registry issues no asset. SEP-1 has no field for
 // contracts, so the contract ID is in a comment and in DOCUMENTATION.
@@ -18,6 +18,10 @@ if (!d.contractId || !d.admin || !d.recorder) {
 }
 
 const q = (s: string) => JSON.stringify(s); // TOML basic strings use JSON's escapes
+// Describe the admin as it is now: the file is public, so it must not claim a multisig before it exists.
+const adminLine = d.adminSigners?.length
+  ? `admin: ${d.adminThreshold ?? 2}-of-${d.adminSigners.length} multisig that controls the contract; its own key is disabled.`
+  : "admin: controls the contract (single key until the 2-of-3 multisig is set up).";
 const toml = `# TruMarket: Proof of Trading shipment registry (${NETWORK})
 # Registry contract: ${d.contractId}
 #   ${explorer.contract(d.contractId)}
@@ -26,7 +30,7 @@ const toml = `# TruMarket: Proof of Trading shipment registry (${NETWORK})
 VERSION = "2.7.0"
 NETWORK_PASSPHRASE = ${q(NET.passphrase)}
 
-# admin: 2-of-${d.adminSigners?.length ?? 3} multisig that controls the contract; its own key is disabled.
+# ${adminLine}
 # recorder: the key app.trumarket.tech writes shipment records with.
 ACCOUNTS = [
   ${q(d.admin)},

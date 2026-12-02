@@ -30,7 +30,7 @@ import { server, submitClassic, view } from "@pot/core";
 const cmd = process.argv[2];
 const submit = flag("submit");
 const d = loadDeployment();
-const HOME_DOMAIN = opt("home-domain") ?? "trumarket.tech";
+const HOME_DOMAIN = opt("home-domain") ?? "app.trumarket.tech";
 const THRESHOLD = 2;
 
 async function accountState(g: string) {
