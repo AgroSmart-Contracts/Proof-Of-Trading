@@ -112,7 +112,8 @@ function demoApi(): Plugin {
 }
 
 // /registry-api -> the TruMarket API's public registry endpoints (no CORS needed).
-// Dev: a local API (TRUMARKET_API_URL, default http://localhost:4000). Production: vercel.json rewrite.
+// Dev: a local API (TRUMARKET_API_URL, default http://localhost:4000; a deployed API needs its
+// /api/v2 prefix, e.g. https://trumarket-api.vercel.app/api/v2). Production: vercel.json rewrite.
 export default defineConfig({
   plugins: [react(), demoApi()],
   server: {
