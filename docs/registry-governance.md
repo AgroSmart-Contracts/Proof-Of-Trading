@@ -8,8 +8,8 @@ do, and how keys are changed. Deployed addresses: [DEPLOYMENTS.md](DEPLOYMENTS.m
 | Role | Holder | Can | Cannot |
 |---|---|---|---|
 | **Admin** | A classic Stellar account turned into a **2-of-3 multisig**; its own key is disabled (master weight 0) | `set_recorder`, `set_admin`, `upgrade` | Write or change shipment records |
-| **Recorder** | One key, held by the TruMarket API (app.trumarket.tech) | `record` (once per shipment), `set_outcome` (once, off `Pending`), `set_score` (0-100, updatable) | Change a recorded hash, change a final outcome, change roles |
-| Anyone | | `get_record`, `verify`, `admin`, `recorder`, `version`; extend any entry's TTL | Write anything |
+| **Recorder** | One key, held by the TruMarket API (app.trumarket.tech) | `record` (once per shipment), `set_outcome` (once, off `Pending`), `set_score` (0-100, updatable), `anchor_documents` (append files to a shipment's document chain) | Change a recorded hash, change a final outcome, remove or reorder anchored documents, change roles |
+| Anyone | | `get_record`, `verify`, `get_documents`, `verify_documents`, `admin`, `recorder`, `version`; extend any entry's TTL | Write anything |
 
 Every write needs the right key's signature (`require_auth`). `set_admin`
 needs both the current admin and the new one to sign, so the admin can't be
@@ -60,6 +60,7 @@ recorder can't be changed. Recording keeps working with the current recorder.
 |---|---|---|
 | Rotate the recorder (leaked key, staff change) | 2 admin signers | `npm run registry:gov -- rotate-recorder --network <net> --to G... --submit` |
 | Prove the multisig still refuses one signer | nobody (simulation) | `npm run registry:gov -- check-1-of-3 --network <net>` |
+| Upgrade the contract code (build, upload, `upgrade`, then check the live WASM) | 2 admin signers | `npm run registry:gov -- upgrade --network <net> --submit` |
 | Renew TTLs | recorder (API, daily) | automatic; see trumarket `docs/stellar-registry/rent-and-ttl.md` |
 | Publish stellar.toml | n/a | `npm run registry:toml -- --network mainnet --out ../trumarket/web/public/.well-known/stellar.toml` |
 

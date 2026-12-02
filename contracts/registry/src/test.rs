@@ -47,6 +47,16 @@ impl<'a> T<'a> {
         self.c.record(&i, &h);
         self.env.mock_all_auths();
     }
+    fn anchor(&self, id: &str, b: u8, kind: DocKind) -> u32 {
+        self.c.anchor_documents(&self.s(id), &self.entries(&[(kind, b)]))
+    }
+    fn entries(&self, list: &[(DocKind, u8)]) -> SVec<DocEntry> {
+        let mut v = SVec::new(&self.env);
+        for (kind, b) in list {
+            v.push_back(DocEntry { kind: *kind, doc_hash: self.h(*b) });
+        }
+        v
+    }
     fn emitted<E: soroban_sdk::Event>(&self, ev: &E) -> bool {
         self.env.events().all().filter_by_contract(&self.c.address).events().contains(&ev.to_xdr(&self.env, &self.c.address))
     }
@@ -59,7 +69,7 @@ fn constructor_sets_roles() {
     let t = setup();
     assert_eq!(t.c.admin(), t.admin);
     assert_eq!(t.c.recorder(), t.recorder);
-    assert_eq!(t.c.version(), 1);
+    assert_eq!(t.c.version(), 2);
 }
 
 #[test]
@@ -331,4 +341,112 @@ fn property_random_sequences_respect_rules() {
             }
         }
     }
+}
+
+// ----- documents (v2) -----
+
+#[test]
+fn documents_anchor_before_and_after_the_record_and_count_up() {
+    let t = setup();
+    t.env.mock_all_auths();
+    assert_eq!(t.c.get_documents(&t.s("TM-1")), None);
+    assert_eq!(t.anchor("TM-1", 1, DocKind::Document), 1); // open deal: no record yet
+    t.record("TM-1", 9);
+    assert_eq!(t.anchor("TM-1", 2, DocKind::SignedContract), 2);
+    // Events are kept for the last call only: check right after the anchor.
+    assert!(t.emitted(&DocumentAnchored { id: t.s("TM-1"), doc_hash: t.h(2), kind: DocKind::SignedContract, index: 2 }));
+    let log = t.c.get_documents(&t.s("TM-1")).unwrap();
+    assert_eq!((log.count, log.updated_at), (2, NOW));
+    // The shipment record itself is untouched.
+    assert_eq!(t.c.get_record(&t.s("TM-1")).unwrap().record_hash, t.h(9));
+}
+
+#[test]
+fn only_recorder_can_anchor() {
+    let t = setup();
+    let (id, list) = (t.s("TM-1"), t.entries(&[(DocKind::Document, 1)]));
+    t.as_(&t.stranger, "anchor_documents", (id.clone(), list.clone()).into_val(&t.env));
+    assert!(t.c.try_anchor_documents(&id, &list).is_err());
+    t.as_(&t.recorder, "anchor_documents", (id.clone(), list.clone()).into_val(&t.env));
+    assert_eq!(t.c.anchor_documents(&id, &list), 1);
+}
+
+#[test]
+fn anchor_checks_the_id_and_batch_size() {
+    let t = setup();
+    t.env.mock_all_auths();
+    let one = t.entries(&[(DocKind::Document, 1)]);
+    let too_long = t.s(&"x".repeat(MAX_ID_LEN as usize + 1));
+    assert_eq!(t.c.try_anchor_documents(&too_long, &one), Err(Ok(Error::BadId)));
+    assert_eq!(t.c.try_anchor_documents(&t.s(""), &one), Err(Ok(Error::BadId)));
+    assert_eq!(t.c.try_anchor_documents(&t.s("TM-1"), &t.entries(&[])), Err(Ok(Error::BadBatch)));
+    let max: std::vec::Vec<(DocKind, u8)> = (0..MAX_DOCS_PER_CALL).map(|i| (DocKind::Document, i as u8)).collect();
+    assert_eq!(t.c.anchor_documents(&t.s("TM-1"), &t.entries(&max)), MAX_DOCS_PER_CALL);
+    let over: std::vec::Vec<(DocKind, u8)> = (0..=MAX_DOCS_PER_CALL).map(|i| (DocKind::Document, i as u8)).collect();
+    assert_eq!(t.c.try_anchor_documents(&t.s("TM-2"), &t.entries(&over)), Err(Ok(Error::BadBatch)));
+}
+
+#[test]
+fn a_batch_equals_the_same_files_one_by_one_and_emits_one_event_each() {
+    let t = setup();
+    t.env.mock_all_auths();
+    let list = [(DocKind::Document, 1), (DocKind::ContractRevision, 2), (DocKind::SignedContract, 3)];
+    assert_eq!(t.c.anchor_documents(&t.s("TM-A"), &t.entries(&list)), 3);
+    for (i, (k, b)) in list.iter().enumerate() {
+        assert!(t.emitted(&DocumentAnchored { id: t.s("TM-A"), doc_hash: t.h(*b), kind: *k, index: i as u32 + 1 }));
+    }
+    for (k, b) in list {
+        t.anchor("TM-B", b, k);
+    }
+    assert_eq!(t.c.get_documents(&t.s("TM-A")).unwrap().head, t.c.get_documents(&t.s("TM-B")).unwrap().head);
+}
+
+#[test]
+fn verify_documents_needs_the_exact_ordered_list() {
+    let t = setup();
+    t.env.mock_all_auths();
+    t.anchor("TM-1", 1, DocKind::Document);
+    t.anchor("TM-1", 2, DocKind::SignedContract);
+    let id = t.s("TM-1");
+    let ok = [(DocKind::Document, 1), (DocKind::SignedContract, 2)];
+    assert!(t.c.verify_documents(&id, &t.entries(&ok)));
+    assert!(!t.c.verify_documents(&id, &t.entries(&[(DocKind::Document, 1)]))); // one missing
+    assert!(!t.c.verify_documents(&id, &t.entries(&[(DocKind::SignedContract, 2), (DocKind::Document, 1)]))); // reordered
+    assert!(!t.c.verify_documents(&id, &t.entries(&[(DocKind::Document, 1), (DocKind::Document, 2)]))); // wrong kind
+    assert!(!t.c.verify_documents(&id, &t.entries(&[(DocKind::Document, 1), (DocKind::SignedContract, 2), (DocKind::Document, 3)]))); // extra
+    // A shipment with nothing anchored matches only the empty list.
+    assert!(t.c.verify_documents(&t.s("TM-2"), &t.entries(&[])));
+    assert!(!t.c.verify_documents(&t.s("TM-2"), &t.entries(&[(DocKind::Document, 1)])));
+}
+
+#[test]
+fn document_chain_matches_the_published_formula() {
+    // head_n = sha256(head_{n-1} || kind as u32 BE || doc_hash), head_0 = 32 zero bytes.
+    // Reference values computed independently (Python hashlib); the app recomputes the same.
+    let t = setup();
+    t.env.mock_all_auths();
+    let hex = |s: &str| {
+        let mut a = [0u8; 32];
+        for i in 0..32 {
+            a[i] = u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap();
+        }
+        BytesN::from_array(&t.env, &a)
+    };
+    t.anchor("TM-1", 1, DocKind::Document);
+    assert_eq!(t.c.get_documents(&t.s("TM-1")).unwrap().head, hex("939168687946f988fac852f308f06890c30a94ecf617fb04ec9cec526597f2d6"));
+    t.anchor("TM-1", 2, DocKind::SignedContract);
+    assert_eq!(t.c.get_documents(&t.s("TM-1")).unwrap().head, hex("d59184c53c091ef1f2dd1c03ef931d7b8330e61777fccb98e704ec79fb7ae09b"));
+}
+
+#[test]
+fn document_chains_are_per_shipment_and_live_for_the_deal_term() {
+    let t = setup();
+    t.env.mock_all_auths();
+    t.anchor("TM-1", 1, DocKind::Document);
+    t.anchor("TM-2", 1, DocKind::Document);
+    assert_eq!(t.c.get_documents(&t.s("TM-1")), t.c.get_documents(&t.s("TM-2")));
+    t.anchor("TM-1", 2, DocKind::Document);
+    assert_ne!(t.c.get_documents(&t.s("TM-1")).unwrap().head, t.c.get_documents(&t.s("TM-2")).unwrap().head);
+    let ttl = t.env.as_contract(&t.c.address, || t.env.storage().persistent().get_ttl(&DataKey::Docs(t.s("TM-1"))));
+    assert!(ttl >= RECORD_TTL - 1, "ttl {ttl}");
 }

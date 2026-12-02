@@ -44,12 +44,12 @@ Nothing was missing. If a later check fails to find an artifact (for example aft
 
 ## Shipment registry (testnet, branch `mainnet-registry`)
 
-The registry contract (`contracts/registry`) records one 32-byte hash per shipment, its outcome and an optional exporter score. It's what app.trumarket.tech writes to; documents and deal data stay off chain. Deployed to mainnet with the same scripts (`scripts/registry/`); see above. Governance: [registry-governance.md](registry-governance.md). Security: [registry-security.md](registry-security.md).
+The registry contract (`contracts/registry`) records one 32-byte hash per shipment, its outcome and an optional exporter score, and (v2) a per-shipment document chain: every uploaded file's SHA-256, anchored as it arrives. It's what app.trumarket.tech writes to; documents and deal data stay off chain. Deployed to mainnet with the same scripts (`scripts/registry/`); see above. Governance: [registry-governance.md](registry-governance.md). Security: [registry-security.md](registry-security.md).
 
 | Item | Value |
 |---|---|
 | **Contract (current)** | [`CAIULEASN2YMTWXPRHZJRK3DUIK6QMNCXXD55XO6BFV77XFT7XJ4XR5Y`](https://stellar.expert/explorer/testnet/contract/CAIULEASN2YMTWXPRHZJRK3DUIK6QMNCXXD55XO6BFV77XFT7XJ4XR5Y) |
-| WASM hash | `972c0f75f217e48e3148e456479d12b14623533844ad41c27561e183e3240a6f` |
+| WASM hash | `2305397a77e11e12334f31d56c95044fa738cfbc348404643de4145fd93360d0` (v2, document chain; was `972c0f75…` for v1) |
 | Admin | [`GBTNQQ…DUSX`](https://stellar.expert/explorer/testnet/account/GBTNQQ7O2MJUDOYTDP3CMGJKAQ6XSKFVFFUDXHOWRDZYEGJFOZWWDUSX): 2-of-3 multisig, own key disabled, home_domain `trumarket.tech` |
 | Admin signers (weight 1 each) | [`GA4SKB…LPMB`](https://stellar.expert/explorer/testnet/account/GA4SKB4W5FB2C7TUVTRBLRGLHZELW6EHV26R2ZIH2OCCS7UTFR2PLPMB), [`GA4DKJ…2UHG`](https://stellar.expert/explorer/testnet/account/GA4DKJYEBEDBLIODCVWMUEVKJZ64RZA7S564PFHYA45HUF6JJ2V42UHG), [`GDE6VP…K6KN`](https://stellar.expert/explorer/testnet/account/GDE6VP5HNVK4WHX7PKQMHCMK3PSZPUJOJIDDAWKFHQEFD6PJAUNTK6KN) |
 | Recorder (app write key) | [`GAAHWQ…GXHJ`](https://stellar.expert/explorer/testnet/account/GAAHWQRHC6SQEJJOL437H5XWICM7ZOROKSTULWYN3KGWNQYXQ6PGGXHJ) (rotated in by 2 admin signatures) |
@@ -62,6 +62,9 @@ The registry contract (`contracts/registry`) records one 32-byte hash per shipme
 | `set_recorder` signed by 2 of the 3 admin signers (1 signer is refused: `check-1-of-3`) | [`509f18af2ef6…`](https://stellar.expert/explorer/testnet/tx/509f18af2ef6af906dbffc2f97a121b4ba26fe152d802c08f853da6b109068cb) |
 | Smoke test by the new recorder: `record`, `set_score(87)`, `set_outcome(Repaid)` | [`c678d024f002…`](https://stellar.expert/explorer/testnet/tx/c678d024f002fb8aeacc539ce086c50c48fff7ec8fc49cdd230315523876c422), [`2746156a60d2…`](https://stellar.expert/explorer/testnet/tx/2746156a60d243ce336382b26ad0f217b9ddf9c2e762af38541a0b98962f7e64), [`de2d31b7a2ea…`](https://stellar.expert/explorer/testnet/tx/de2d31b7a2eae8bb1d799ff010f4adf499dac94fb629afb983c5c9e19dd27477) |
 | First app write: test-database deal `TM-66670da1ba0490753e565ca0` recorded by the trumarket API | [`db777f8afd95…`](https://stellar.expert/explorer/testnet/tx/db777f8afd951c69e2f485b6933912d02b149dc82c46330c348aaf7a4dcdfa6d) |
+| Upgrade to v2 (`anchor_document`), signed by 2 of 3 admin signers; all 14 records kept | upload [`c7d7047b404f…`](https://stellar.expert/explorer/testnet/tx/c7d7047b404f373eb370bfbac0967cca148cb1c5bdf84f1533bc7b0a9f7d80a1), upgrade [`6e13921bbd28…`](https://stellar.expert/explorer/testnet/tx/6e13921bbd28ae5b1b32819ac17c402133845d6c1ccec4341ad311470a23be67) |
+| Upgrade to v2 final (`anchor_documents`, batches of up to 50), 2 of 3 signers | upload [`3bd04f82a0c9…`](https://stellar.expert/explorer/testnet/tx/3bd04f82a0c9706221211714b66b3ed78b9d8b0daeb249972cde75ffdb1f5428), upgrade [`905e2d80a9f6…`](https://stellar.expert/explorer/testnet/tx/905e2d80a9f6e67e50272e250c0747b9d14a1f1234fad66d6f7b85f99f49a03e) |
+| First document chain: 8 files of open deal `TM-6af1b65e…` (not finished) anchored in one call | [`734f955a55cc…`](https://stellar.expert/explorer/testnet/tx/734f955a55ccfc283d98a5cac0610ac30cce9add091c2dbb622b16ac57c2bc73) |
 
 Superseded: an earlier run with a separate deployer account, contract [`CA3KVAHB…2ZQQ`](https://stellar.expert/explorer/testnet/contract/CA3KVAHBZ3NJX7TCZO4TYU5ZXYITAJ7GBMUQSSUPFLTTJSTZ4NIO2ZQQ) ([log](../deployments/registry.testnet-3-accounts.json)). Same WASM; replaced by the two-account setup above. Don't point anything at it.
 

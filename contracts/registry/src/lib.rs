@@ -13,16 +13,23 @@
 //! - `record_hash` is write-once.
 //! - `outcome` starts as `Pending` and moves once to `Repaid`, `InsuredLoss` or `Refunded`.
 //! - `score` is 0 to 100 and can be updated while the record exists.
+//! - Documents (v2) are anchored to a shipment one by one, append-only, at any time (also
+//!   before the shipment record exists). The contract keeps one entry per shipment: a count and
+//!   a hash chain over every anchored (kind, hash), so rent doesn't grow with the number of
+//!   documents and nothing can be dropped or reordered later. Each anchor also emits a
+//!   `DocumentAnchored` event: the permanent, timestamped proof for that one file.
 #![no_std]
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, Address, BytesN, ContractExecutable, Env,
-    String,
+    contract, contracterror, contractevent, contractimpl, contracttype, Address, Bytes, BytesN, ContractExecutable,
+    Env, String, Vec,
 };
 
 /// Longest shipment ID accepted, in bytes.
 pub const MAX_ID_LEN: u32 = 64;
 /// Highest exporter score.
 pub const MAX_SCORE: u32 = 100;
+/// Most documents anchored in one call (keeps a call well inside the resource limits).
+pub const MAX_DOCS_PER_CALL: u32 = 50;
 
 // Ledgers close about every 5 seconds: 17_280 ledgers is ~1 day.
 const DAY: u32 = 17_280;
@@ -48,6 +55,8 @@ pub enum Error {
     BadScore = 5,
     /// Shipment ID empty or longer than 64 bytes.
     BadId = 6,
+    /// No documents, or more than MAX_DOCS_PER_CALL, in one anchor call.
+    BadBatch = 7,
 }
 
 #[contracttype]
@@ -61,6 +70,37 @@ pub enum Outcome {
     InsuredLoss,
     /// The deal was unwound and funds returned.
     Refunded,
+}
+
+/// What an anchored file is. The discriminant goes into the document chain, so it never changes.
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum DocKind {
+    /// A trade document uploaded to the shipment (invoice, bill of lading, ...).
+    Document = 0,
+    /// A revision of the sales contract, before signature.
+    ContractRevision = 1,
+    /// The sales contract as signed by both parties.
+    SignedContract = 2,
+}
+
+/// The document chain of a shipment: how many files are anchored and the chain head.
+/// head_0 = 32 zero bytes; head_n = sha256(head_{n-1} || kind as u32 big-endian || doc_hash).
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DocumentLog {
+    pub count: u32,
+    pub head: BytesN<32>,
+    pub updated_at: u64,
+}
+
+/// One link of the chain, for `verify_documents`.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DocEntry {
+    pub kind: DocKind,
+    pub doc_hash: BytesN<32>,
 }
 
 /// What the contract keeps per shipment.
@@ -81,6 +121,7 @@ enum DataKey {
     Admin,
     Recorder,
     Record(String),
+    Docs(String),
 }
 
 #[contractevent]
@@ -105,6 +146,17 @@ pub struct ScoreSet {
     #[topic]
     pub id: String,
     pub score: u32,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DocumentAnchored {
+    #[topic]
+    pub id: String,
+    pub doc_hash: BytesN<32>,
+    pub kind: DocKind,
+    /// Position in the shipment's chain, from 1.
+    pub index: u32,
 }
 
 #[contractevent]
@@ -146,6 +198,13 @@ fn check_id(id: &String) -> Result<(), Error> {
         return Err(Error::BadId);
     }
     Ok(())
+}
+
+fn chain_link(env: &Env, head: &BytesN<32>, kind: DocKind, doc_hash: &BytesN<32>) -> BytesN<32> {
+    let mut b = Bytes::from_array(env, &head.to_array());
+    b.extend_from_array(&(kind as u32).to_be_bytes());
+    b.extend_from_array(&doc_hash.to_array());
+    env.crypto().sha256(&b).into()
 }
 
 fn load(env: &Env, id: &String) -> Result<ShipmentRecord, Error> {
@@ -216,6 +275,31 @@ impl RegistryContract {
         Ok(())
     }
 
+    /// Recorder-only: append files' sha256 to the shipment's document chain, in order, 1 to
+    /// MAX_DOCS_PER_CALL per call. Works before the shipment record exists, so documents of an
+    /// open deal are anchored as they arrive. Emits one `DocumentAnchored` per file and returns
+    /// the chain's new length.
+    pub fn anchor_documents(env: Env, id: String, entries: Vec<DocEntry>) -> Result<u32, Error> {
+        require_recorder(&env);
+        check_id(&id)?;
+        if entries.is_empty() || entries.len() > MAX_DOCS_PER_CALL {
+            return Err(Error::BadBatch);
+        }
+        let key = DataKey::Docs(id.clone());
+        let (mut count, mut head) = match env.storage().persistent().get::<_, DocumentLog>(&key) {
+            Some(l) => (l.count, l.head),
+            None => (0, BytesN::from_array(&env, &[0u8; 32])),
+        };
+        for e in entries.iter() {
+            head = chain_link(&env, &head, e.kind, &e.doc_hash);
+            count += 1;
+            DocumentAnchored { id: id.clone(), doc_hash: e.doc_hash, kind: e.kind, index: count }.publish(&env);
+        }
+        env.storage().persistent().set(&key, &DocumentLog { count, head, updated_at: env.ledger().timestamp() });
+        env.storage().persistent().extend_ttl(&key, RECORD_TTL_THRESHOLD, RECORD_TTL);
+        Ok(count)
+    }
+
     // ----- admin -----
 
     /// Admin-only: replace the recorder. Use this to rotate a lost or compromised backend key.
@@ -254,6 +338,25 @@ impl RegistryContract {
         }
     }
 
+    pub fn get_documents(env: Env, id: String) -> Option<DocumentLog> {
+        env.storage().persistent().get(&DataKey::Docs(id))
+    }
+
+    /// True when `entries`, in order, are exactly the shipment's anchored documents.
+    pub fn verify_documents(env: Env, id: String, entries: Vec<DocEntry>) -> bool {
+        let Some(log) = env.storage().persistent().get::<_, DocumentLog>(&DataKey::Docs(id)) else {
+            return entries.is_empty();
+        };
+        if entries.len() != log.count {
+            return false;
+        }
+        let mut head = BytesN::from_array(&env, &[0u8; 32]);
+        for e in entries.iter() {
+            head = chain_link(&env, &head, e.kind, &e.doc_hash);
+        }
+        head == log.head
+    }
+
     pub fn admin(env: Env) -> Address {
         env.storage().instance().get(&DataKey::Admin).unwrap()
     }
@@ -263,7 +366,7 @@ impl RegistryContract {
     }
 
     pub fn version() -> u32 {
-        1
+        2
     }
 }
 

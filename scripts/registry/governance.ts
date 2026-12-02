@@ -9,9 +9,13 @@
 //                    REGISTRY_SIGNER_FILES=/path/a.env,/path/b.env  (files holding SECRET_KEY=S...)
 //                    --to G...  the new recorder; omit to generate one and save it as the recorder
 //   check-1-of-3     simulate set_recorder with only one signer; must be refused
+//   upgrade          build the registry, upload its wasm (recorder pays) and call upgrade(hash),
+//                    authorized by 2 admin signers (REGISTRY_SIGNER_FILES); checks version() after.
+//                    Storage and the contract ID stay; every record is kept.
 //
 // Usage: tsx scripts/registry/governance.ts <command> --network testnet|mainnet [--submit] [--mainnet-approved]
-import { IS_MAINNET, KEYS_FILE, NET, flag, guardWrite, loadDeployment, logTx, opt, saveDeployment, secret } from "./network.js";
+import { IS_MAINNET, KEYS_FILE, NET, ROOT, WASM, flag, guardWrite, loadDeployment, logTx, opt, saveDeployment, secret } from "./network.js";
+import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import {
   Address,
@@ -25,7 +29,7 @@ import {
   rpc,
   xdr,
 } from "@stellar/stellar-sdk";
-import { server, submitClassic, view } from "@pot/core";
+import { server, submitClassic, submitSoroban, view } from "@pot/core";
 
 const cmd = process.argv[2];
 const submit = flag("submit");
@@ -211,7 +215,32 @@ switch (cmd) {
     console.log(`  contract recorder now: ${await view(d.contractId!, "recorder")}`);
     break;
   }
+  case "upgrade": {
+    const payer = secret("REGISTRY_RECORDER_SECRET");
+    const keys = signerKeys();
+    if (keys.length < 2) throw new Error("REGISTRY_SIGNER_FILES must list at least 2 signer files");
+    execFileSync("stellar", ["contract", "build", "--package", "registry"], { cwd: `${ROOT}/contracts`, stdio: "inherit" });
+    const wasm = readFileSync(WASM);
+    const wasmHash = hash(wasm);
+    const before = await view(d.contractId!, "version");
+    console.log(`upgrade ${d.contractId} (v${before}) to wasm ${wasmHash.toString("hex")}, signed by ${keys.length} admin signers`);
+    if (!submit) {
+      console.log("dry run; pass --submit to upload the wasm and upgrade");
+      break;
+    }
+    guardWrite("upgrade registry");
+    const upload = await submitSoroban(payer, Operation.uploadContractWasm({ wasm }));
+    logTx(d, `upload registry wasm ${wasmHash.toString("hex").slice(0, 12)}`, upload.hash);
+    const r = await adminInvoke(payer, "upgrade", [xdr.ScVal.scvBytes(wasmHash)], keys, true);
+    if (!r.ok) throw new Error(r.error);
+    const after = await view(d.contractId!, "version");
+    const live = hash(await server().getContractWasmByContractId(d.contractId!));
+    if (!live.equals(wasmHash)) throw new Error(`contract runs ${live.toString("hex")}, expected ${wasmHash.toString("hex")}`);
+    d.wasmHash = wasmHash.toString("hex");
+    logTx(d, `upgrade registry v${before} -> v${after} (wasm ${d.wasmHash.slice(0, 12)})`, r.hash!);
+    break;
+  }
   default:
-    console.error("usage: governance.ts <admin-multisig|rotate-recorder|check-1-of-3> --network testnet|mainnet [--submit]");
+    console.error("usage: governance.ts <admin-multisig|rotate-recorder|check-1-of-3|upgrade> --network testnet|mainnet [--submit]");
     process.exit(2);
 }

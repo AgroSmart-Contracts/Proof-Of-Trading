@@ -6,7 +6,11 @@ Roles and key custody: [registry-governance.md](registry-governance.md).
 ## What's on chain
 
 Per shipment: a 32-byte SHA-256 of the shipment record, the outcome, an
-optional exporter score (0-100) and two timestamps, keyed by `TM-<deal id>`.
+optional exporter score (0-100) and two timestamps, keyed by `TM-<deal id>`;
+and (v2) a document chain: a count and a hash chain over the SHA-256 of every
+anchored file, with one event per file in the ledger history. Anchored files
+can't be removed or reordered: the app checks its list reproduces the chain
+head before every write.
 No documents, names, prices or personal data. The record behind the hash
 includes 32 random bytes, so the hash can't be guessed from known deal facts.
 
@@ -14,7 +18,7 @@ includes 32 random bytes, so the hash can't be guessed from known deal facts.
 
 | Threat | Impact | Control |
 |---|---|---|
-| Recorder key leaks | Attacker can record fake shipments under unused IDs, set outcomes still `Pending`, change scores | Can't touch existing hashes or final outcomes (contract rules, tested). Admin rotates the recorder with 2 signatures (`rotate-recorder`, tested on testnet). The key holds a small balance, which caps what it can spend. App and chain are reconciled: the app never overwrites a different hash and reports it. |
+| Recorder key leaks | Attacker can record fake shipments under unused IDs, set outcomes still `Pending`, change scores, append junk to document chains | Can't touch existing hashes or final outcomes (contract rules, tested). Admin rotates the recorder with 2 signatures (`rotate-recorder`, tested on testnet). The key holds a small balance, which caps what it can spend. App and chain are reconciled: the app never overwrites a different hash and reports it. |
 | One admin signer key leaks | None on its own | 2-of-3 threshold; tested that 1 signature is refused. Replace that signer with the other two. |
 | Two admin signer keys leak | Attacker can change the recorder or upgrade the contract | Keys in separate locations; `Upgraded`, `RecorderSet` and `AdminSet` events are public and watched (below). |
 | Deployer key reused | n/a | The deploying key is the admin account's own key, disabled (weight 0) when the multisig is set up. |
