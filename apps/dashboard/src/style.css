@@ -156,7 +156,14 @@ details.tech summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 .deal { gap: 16px; }
 .deal-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .deal-title { font-weight: 700; color: var(--ink); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.deal-amount { display: flex; align-items: baseline; gap: 10px; }
+.deal-amount { display: flex; flex-direction: column; gap: 4px; }
+.deal-label { text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.deal-foot { border-top: 1px solid var(--border); padding-top: 10px; margin-top: auto; }
+.trust-row { gap: 8px; flex-wrap: wrap; }
+.banner .wrap { flex-wrap: nowrap; }
+.banner-text { flex: 1; min-width: 0; line-height: 1.45; }
+.banner-pill { flex-shrink: 0; margin-left: auto; }
+@media (max-width: 720px) { .banner .wrap { flex-wrap: wrap; } .banner-sub { display: none; } }
 .g3 { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .g2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 
