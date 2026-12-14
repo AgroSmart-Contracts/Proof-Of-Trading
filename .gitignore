@@ -9,3 +9,6 @@ data/store/*
 
 # Soroban test snapshots are regenerated on every `cargo test`
 test_snapshots/
+
+# Registry keys per network (scripts/registry/accounts.ts)
+.env.registry.*

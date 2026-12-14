@@ -27,7 +27,12 @@
     "ttl:keeper": "tsx scripts/ttl-keeper.ts",
     "governance:setup": "tsx scripts/governance-setup.ts",
     "stellar-toml": "tsx scripts/stellar-toml.ts",
-    "home-domain": "tsx scripts/set-home-domain.ts"
+    "home-domain": "tsx scripts/set-home-domain.ts",
+    "registry:accounts": "tsx scripts/registry/accounts.ts",
+    "registry:deploy": "tsx scripts/registry/deploy.ts",
+    "registry:gov": "tsx scripts/registry/governance.ts",
+    "registry:smoke": "tsx scripts/registry/smoke.ts",
+    "registry:toml": "tsx scripts/registry/stellar-toml.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

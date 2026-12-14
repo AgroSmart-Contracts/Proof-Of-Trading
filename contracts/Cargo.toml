@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["share-admin-spike", "offering"]
+members = ["share-admin-spike", "offering", "registry"]
 
 [workspace.dependencies]
 soroban-sdk = "28"

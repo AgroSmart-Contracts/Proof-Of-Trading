@@ -9,6 +9,7 @@ import { PERSONAS, X, isInteractive, postAction, settlementLabel, short, txLinks
 import { DealPage, Marketplace, Portfolio } from "./investor";
 import { Ops } from "./ops";
 import { ProofDetail, Proofs } from "./proofs";
+import { Registry } from "./registry";
 import { Showcase } from "./ui/Showcase";
 
 type Activity = { id: number; label: string; state: "busy" | "ok" | "err"; log: string };
@@ -113,8 +114,8 @@ function App() {
 
   const isInvestor = persona !== "ops";
   const nav: [string, string][] = isInvestor
-    ? [["#/invest", "Invest"], ["#/portfolio", "My portfolio"], ["#/proofs", "Shipment records"], ["#/compliance", "Compliance log"]]
-    : [["#/ops", "SPV operations"], ["#/proofs", "Shipment records"], ["#/compliance", "Compliance log"]];
+    ? [["#/invest", "Invest"], ["#/portfolio", "My portfolio"], ["#/proofs", "Shipment records"], ["#/registry", "Live registry"], ["#/compliance", "Compliance log"]]
+    : [["#/ops", "SPV operations"], ["#/proofs", "Shipment records"], ["#/registry", "Live registry"], ["#/compliance", "Compliance log"]];
   const deal = hash.match(/^#\/deal\/(SHP-\d{4})$/);
   const proof = hash.match(/^#\/shipment\/(SHP-\d{4})$/);
 
@@ -123,6 +124,7 @@ function App() {
   else if (proof) page = <ProofDetail ref_={proof[1]} />;
   else if (hash.startsWith("#/portfolio")) page = <Portfolio />;
   else if (hash.startsWith("#/proofs")) page = <Proofs />;
+  else if (hash.startsWith("#/registry")) page = <Registry />;
   else if (hash.startsWith("#/ops")) page = <Ops />;
   else if (hash.startsWith("#/compliance")) page = <Compliance />;
   else if (hash.startsWith("#/ui")) page = <Showcase />;
@@ -153,8 +155,11 @@ function App() {
       </header>
       <div className="banner">
         <div className="wrap">
-          <span><b>Per-shipment prototype on testnet.</b> One offering per shipment; the pilot uses one pool share, TRU3, with an attestation per receivable. SPV, KYB and insurance are simulated · v0.2 offerings settled in TUSDC, v0.3 offerings in {settlementLabel(store)}</span>
-          <span className="chip" style={{ marginLeft: "auto", background: interactive ? "var(--tm-primary)" : "#3b5a4e", color: "#fff" }}>
+          <span className="banner-text">
+            <b>Testnet prototype.</b> SPV, KYB and insurance are simulated. Settles in {settlementLabel(store)} (TUSDC for v0.2 deals).
+            <span className="banner-sub"> The pilot uses one pool share, TRU3.</span>
+          </span>
+          <span className="chip banner-pill" style={{ background: interactive ? "var(--tm-primary)" : "#3b5a4e", color: "#fff" }}>
             {interactive ? "Live: buttons sign testnet transactions" : "Read-only snapshot"}
           </span>
         </div>

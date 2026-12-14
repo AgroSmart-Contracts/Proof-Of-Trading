@@ -94,8 +94,9 @@ function DealCard({ d, o }: { d: Deal; o?: Offering }) {
         <span className={`band ${d.cram_band}`} title={`Risk band ${d.cram_band}`}>{d.cram_band}</span>
       </div>
       <div className="deal-amount">
+        <span className="tiny muted deal-label">Investor amount at maturity</span>
         <span className="big-amount">{money(fixedAmount(d), 0)}</span>
-        <span className="muted small">investor amount fixed in the subscription agreement · {termsLine(d)} on {money(d.face_value_usd, 0)}</span>
+        <span className="small muted">{termsLine(d)} on {money(d.face_value_usd, 0)}, fixed in the subscription agreement</span>
       </div>
       {open ? (
         <div className="stack" style={{ gap: 6 }}>
@@ -106,7 +107,10 @@ function DealCard({ d, o }: { d: Deal; o?: Offering }) {
           </div>
         </div>
       ) : (
-        <span className="small muted">{money(d.face_value_usd, 0)} raise</span>
+        <div className="row between small deal-foot">
+          <span><span className="muted">Raise</span> <b>{money(d.face_value_usd, 0)}</b></span>
+          <span className="muted">Opens soon</span>
+        </div>
       )}
     </a>
   );
@@ -132,11 +136,11 @@ export function Marketplace() {
       <div className="stack" style={{ gap: 10 }}>
         <h1>Invest in export trade receivables</h1>
         <p className="muted">Each deal is one agri-export shipment: you fund it, and you're repaid when the buyer pays.</p>
-        <div className="row" style={{ gap: 8 }}>
-          <span className="chip">🛡️ Credit insurance simulated in this prototype</span>
+        <div className="row trust-row">
           <span className="chip green">✓ Verifiable on Stellar</span>
-          <span className="chip green">Investor amount fixed in the subscription agreement, paid at maturity</span>
-          <span className="chip">Shares registered in your name</span>
+          <span className="chip green">Amount fixed in the subscription agreement</span>
+          <span className="chip green">Shares registered in your name</span>
+          <span className="chip">🛡️ Credit insurance simulated</span>
         </div>
       </div>
 
@@ -162,7 +166,7 @@ export function Marketplace() {
           <div className="card" style={{ padding: 0 }}>
             <div className="scroll">
               <table>
-                <thead><tr><th>Deal</th><th>Fixed amount</th><th>Term</th><th>Raise</th><th>Result</th></tr></thead>
+                <thead><tr><th>Deal</th><th>Investor amount</th><th>Term</th><th>Raise</th><th>Result</th></tr></thead>
                 <tbody>
                   {past.map((d) => {
                     const [label, tone] = result(d);
